@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>משחק חנוכה באילת</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f4f6fb;--cd:#fff;--tx:#1b2333;--mu:#667;--bd:#dde3ee;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10151f;--cd:#1a2232;--tx:#eef1f8;--mu:#9aa5bb;--bd:#2b3650;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10151f;--cd:#1a2232;--tx:#eef1f8;--mu:#9aa5bb;--bd:#2b3650;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;max-width:640px;margin:auto;padding-bottom:160px}
+.c{background:var(--cd);border:1px solid var(--bd);border-radius:14px;padding:12px;margin:10px}
+.hd{display:flex;justify-content:space-between;align-items:center;padding:14px;color:#fff;border-radius:0 0 18px 18px}
+h2,h3{margin:0 0 6px}small,.mu{color:var(--mu)}
+button,.bt{font:inherit;border:0;border-radius:10px;padding:9px 14px;background:#2563eb;color:#fff;cursor:pointer;display:inline-block}
+button.s{background:var(--bd);color:var(--tx)}button.g{background:#16a34a}button.r{background:#dc2626}button:disabled{opacity:.4}
+input[type=text],textarea,select{width:100%;font:inherit;padding:9px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);margin:6px 0}
+nav{position:fixed;bottom:0;left:0;right:0;max-width:640px;margin:auto;display:flex;background:var(--cd);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;background:none;color:var(--mu);border-radius:0;padding:12px 2px;font-size:14px}nav button.on{color:#2563eb;font-weight:700}
+.b{font-size:12px;padding:2px 8px;border-radius:99px;color:#fff;margin-inline-start:6px}
+.ok{background:#16a34a}.p{background:#d97706}.no{background:#dc2626}.lk{opacity:.5}
+img,video{max-width:100%;border-radius:10px;margin-top:6px}
+.m{padding:6px 10px;border-radius:12px;background:var(--bg);margin:4px 0}
+.bar{height:14px;border-radius:7px;margin-top:4px}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.ch{border:2px solid var(--bd);background:none;color:var(--tx)}.ch.on{border-color:#2563eb;background:#2563eb22}
+</style>
+</head>
+<body>
+<div id="app"><div class="c">טוען…</div></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+/* ===== הגדרות: מלאו את הפרטים מ-Firebase והחליפו את קוד המנהל ===== */
+const PIN="1234";
+const FB={apiKey:"AIzaSyBW-F8Eqi5-tSQ3KdFoTpJAw3qg9GmLZY0",authDomain:"hannuka-ea846.firebaseapp.com",projectId:"hannuka-ea846",appId:"1:1030266770619:web:f6543d6c3338bc8c1b459e"};
+/* ================================================================== */
+const G=[{n:"מכבים",c:"#2563eb"},{n:"חשמונאים",c:"#dc2626"},{n:"סביבונים",c:"#16a34a"},{n:"לביבות",c:"#d97706"},{n:"חנוכיה",c:"#7c3aed"}];
+const DEF={"t":[{"id":"p1","t":"חנוכייה אנושית","d":"צלמו חנוכייה אנושית: כל חברי הקבוצה בשורה עם ״שמש״ מוגבה","k":"p","pts":10,"g":[0,2,4]},{"id":"p2","t":"חפץ זהב","d":"צלמו חפץ במלון בצבע זהב שדומה למנורה או לכלי במקדש","k":"p","pts":10,"g":[1,3,4]},{"id":"p3","t":"לחיים על הנס","d":"כל הקבוצה מרימה כוסות או בקבוקי שתייה כאילו מרימים לחיים על הנס","k":"p","pts":10,"g":[1,2]},{"id":"p4","t":"סופגנייה מחפצים","d":"צלמו ״סופגנייה״ שנוצרה מחפצים בלבד (כריות, מגבות, כוסות)","k":"p","pts":10,"g":[0,3]},{"id":"p5","t":"הספרה 8","d":"תמונה משותפת ליד שלט, מספר קומה או דלת שמכילים את הספרה 8","k":"p","pts":10,"g":[0,2,4]},{"id":"p6","t":"להבה בידיים","d":"צלמו זוג ידיים שיוצרות צורת להבה על רקע מקור אור במלון","k":"p","pts":10,"g":[1,2,3]},{"id":"p7","t":"כחול ליד לבן","d":"צלמו פריט או אביזר כחול ליד פריט לבן","k":"p","pts":10,"g":[0,1,4]},{"id":"p8","t":"מגן דוד","d":"הקבוצה יוצרת צורת מגן דוד או כוכב על הרצפה או השטיח","k":"p","pts":10,"g":[0,3,4]},{"id":"p9","t":"אור בזווית נמוכה","d":"צלמו פריט שמייצג ״אור״ במלון (פנס, מנורת לילה, שלט מואר) מזווית נמוכה ודרמטית","k":"p","pts":10,"g":[1,3]},{"id":"p10","t":"סביבון מסתובב","d":"כל חברי הקבוצה בפוזה של סביבון מסתובב","k":"p","pts":10,"g":[1,3,4]},{"id":"p11","t":"שמונה נרות","d":"סדרו 8 חפצים קטנים בשורה כמו נרות חנוכה וצלמו","k":"p","pts":10,"g":[0,2]},{"id":"p12","t":"שמן או מזון","d":"צלמו פריט שמייצג ״שמן״ או מזון ברוח החג מתוך המלון או חדר האוכל","k":"p","pts":10,"g":[0,2,3]},{"id":"p13","t":"השתקפות","d":"צלמו את הקבוצה משתקפת במראה או בזכוכית במלון","k":"p","pts":10,"g":[0,2,4]},{"id":"p14","t":"צללית","d":"צלמו צללית של חברי הקבוצה מול אור חזק או חלון","k":"p","pts":10,"g":[1,2]},{"id":"p15","t":"ניצחון","d":"תמונה קבוצתית של ״ניצחון״ (ידיים מורמות, חיוכים) ליד אלמנט אדריכלי במלון","k":"p","pts":10,"g":[1,3,4]},{"id":"q1","t":"חידה","d":"יש לי ארבע רגליים אבל אני לא הולך, כשמסובבים אותי אני נופל. מי אני?","k":"t","pts":10,"g":[3],"a":["סביבון"]},{"id":"q2","t":"חידה","d":"אני יושב בכלי מתכת, שותה שמן לאט-לאט, וכשאני שותק – החדר חשוך. מי אני?","k":"t","pts":10,"g":[0],"a":["פתיל"]},{"id":"q3","t":"חידה","d":"אני מגיע בעטיפת נייר או כסף, בכיס של הילדים, ומהר מאוד הופך לשוקולד. מי אני?","k":"t","pts":10,"g":[2],"a":["דמי חנוכה","גלט","שוקולד","מטבע"]},{"id":"q4","t":"חידה","d":"אני נולד מתפוח אדמה מגורר ובצל, וצולל לתוך שמן רותח. מי אני?","k":"t","pts":10,"g":[0],"a":["לביב"]},{"id":"q5","t":"חידה","d":"אני עגולה, תפוחה ומלאה ריבה, ומאבקת סוכר לבנה מכסה אותי. מי אני?","k":"t","pts":10,"g":[1],"a":["סופגני"]},{"id":"q6","t":"חידה","d":"ארבע אותיות שמספרות סיפור גדול: נס גדול היה פה. מי אנחנו?","k":"t","pts":10,"g":[2],"a":["אותיות","נגהש","נ ג ה ש"]},{"id":"q7","t":"חידה","d":"השמן נגמר אבל הנס נשאר, וכולם שרים עליי אחרי ההדלקה. מי אני?","k":"t","pts":10,"g":[1],"a":["מעוז"]},{"id":"q8","t":"חידה","d":"כוהן מהעיר מודיעין שהצית את המרד נגד היוונים ואמר ״מי לה׳ אלי״. מי אני?","k":"t","pts":10,"g":[4],"a":["מתתיהו"]},{"id":"q9","t":"חידה","d":"בנו של מתתיהו, מפקד צבא המרד, שכינויו ״המכבי״. מי אני?","k":"t","pts":10,"g":[3],"a":["יהודה","מכבי"]},{"id":"q10","t":"חידה","d":"איזה נס קרה כשחיפשו שמן טהור במקדש?","k":"t","pts":10,"g":[0],"a":["פך"]},{"id":"q11","t":"חידה","d":"אני הנר שמדליקים בו את שאר הנרות, ואסור להשתמש באור שאר הנרות. מי אני?","k":"t","pts":10,"g":[2,4],"a":["שמש"]},{"id":"q12","t":"שאלה","d":"מהו סוג השמן המובחר ביותר להדלקת נרות חנוכה?","k":"t","pts":10,"g":[2,4],"a":["זית"]},{"id":"q13","t":"שאלה","d":"מי חייבים במצוות נרות חנוכה: רק גברים או גם נשים?","k":"t","pts":10,"g":[3],"a":["גם נשים","כולם","גברים ונשים","נשים וגברים"]},{"id":"q14","t":"שאלה","d":"איזו ברכה מברכים רק בלילה הראשון של חנוכה?","k":"t","pts":10,"g":[0],"a":["החיינו","שחיינו"]},{"id":"q15","t":"שאלה","d":"האם מותר להשתמש באור נרות החנוכה לקריאה או ללימוד?","k":"t","pts":10,"g":[1],"a":["אסור","לא מותר"]},{"id":"q16","t":"שאלה","d":"האם מותר להדליק נרות חנוכה בנרות שעווה?","k":"t","pts":10,"g":[1,4],"a":["מותר","כן"]},{"id":"q17","t":"שאלה","d":"מתי מברכים על נרות חנוכה: לפני ההדלקה או אחריה?","k":"t","pts":10,"g":[3],"a":["לפני","קודם"]},{"id":"h1","t":"שאלה קשה 🔥","d":"איזה מפקד סלאוקי בכיר פלש ליהודה מדרום והובס על ידי יהודה המכבי באזור בית צור?","k":"t","pts":15,"g":[0,1,2,3,4],"a":["ליסיאס"]},{"id":"h2","t":"שאלה קשה 🔥","d":"באיזה קרב ניצח יהודה המכבי עם כ-3,000 לוחמים צבא יווני גדול בהרבה, ופתח את הדרך לירושלים?","k":"t","pts":15,"g":[0,1,2,3,4],"a":["אמאוס","עמאוס"]},{"id":"h3","t":"שאלה קשה 🔥","d":"באיזה קרב נפל יהודה המכבי עצמו, כשנשאר עם מתי מעט לוחמים מול צבאו של בקכידס?","k":"t","pts":15,"g":[0,1,2,3,4],"a":["אלעשה","אלעסה","אלאסה"]}],"b":[{"t":"שירת ״מעוז צור״ בהמהום בלבד – תמונה של הקבוצה","k":"p"},{"t":"ריקוד סביבון של כל הקבוצה, 10 שניות – תמונה","k":"p"},{"t":"חיקוי פוזה של פסל מפורסם – תמונה","k":"p"},{"t":"כתבו חידת חנוכה מקורית משלכם","k":"t"},{"t":"כל הקבוצה אוכלת סופגנייה בלי ידיים – תמונה","k":"p"},{"t":"🎭 פנטומימה: כל הקבוצה מציגה בלי מילים את נס פך השמן ב-20 שניות – תמונה","k":"p"},{"t":"🎶 לשיר 3 שירי חנוכה שונים (סביבון, נרות, ניסים) תוך 15 שניות – תמונה של הקבוצה","k":"p"},{"t":"🕵️ בלש במלון: הביאו למחסום פריט אחד של חורף, אור או חגיגה (בהשאלה, מחזירים מיד) – תמונה","k":"p"},{"t":"🧠 הקבוצה עונה יחד באותה תשובה על שאלת טריוויה של המחסום. כתבו את התשובה","k":"t"},{"t":"🤸 כולם על רגל אחת 15 שניות רצופות ויד אחת באוויר – תמונה","k":"p"}]};
+const $=s=>document.querySelector(s),esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let OPEN={},db,user,assets,uid,adm=false,tab="t",D={},busy="",err="",bt=-1,bi=-1,S={players:{},subs:{},chat:{},blocks:{},meta:{},cfg:{}};
+const op=id=>OPEN[id]!==undefined?(OPEN[id]?" open":""):(id==="d2"?" open":"");
+const C=()=>{try{if(S.cfg.main2&&S.cfg.main2.j)return JSON.parse(S.cfg.main2.j)}catch(e){}return DEF};
+const meta=()=>S.meta.game||{},adj=()=>S.meta.adj||{},me=()=>S.players[uid];
+const myg=()=>me()?me().g:-1,sub=(g,id)=>S.subs[g+"_"+id];
+const active=g=>Object.entries(S.blocks).find(([k,b])=>b.to===g&&b.s!=="c");
+function score(g){const T=C().t;let s=+adj()[g]||0;Object.values(S.subs).forEach(x=>{if(x.g===g&&x.s==="ok"){const t=T.find(t=>t.id===x.i);s+=t?t.pts:0}});return s}
+function gtasks(g){const all=C().t.filter(t=>t.g.includes(g)),isB=t=>t.b||/קשה/.test(t.t),hs=t=>{let x=g*7+1;for(const c of t.id)x=(x*31+c.charCodeAt(0))>>>0;return x},cm=(a,b)=>hs(a)-hs(b),bon=all.filter(isB).sort(cm),rest=all.filter(t=>!isB(t)),P=rest.filter(t=>t.k==="p").sort(cm),T=rest.filter(t=>t.k!=="p").sort(cm),m=[];while(P.length||T.length){if(P.length)m.push(P.shift());if(T.length)m.push(T.shift())}const out=[];for(let i=0;i<all.length;i++){if([3,7,11].includes(i)&&bon.length)out.push(bon.shift());else out.push(m.length?m.shift():bon.shift())}return out}
+function coins(g){const L=gtasks(g);let n=0;[3,7,11].forEach(i=>{const t=L[i],x=t&&sub(g,t.id);if(x&&x.s==="ok")n++});Object.values(S.blocks).forEach(b=>{if(b.f===g)n--});return n}
+async function init(){
+ if(!window.firebase){$("#app").innerHTML='<div class="c">לא נטענה ספריית Firebase. בדקו חיבור לאינטרנט ורעננו.</div>';return}
+ if(FB.projectId==="YOUR_PROJECT_ID"){$("#app").innerHTML='<div class="c">חסרה הגדרת Firebase בראש הקובץ (גרסה ישנה הועלתה).</div>';return}
+ firebase.initializeApp(FB);db=firebase.firestore();assets=true;
+ uid=localStorage.uid||(localStorage.uid=Math.random().toString(36).slice(2)+Date.now().toString(36));adm=localStorage.adm===PIN;
+ ["players","subs","chat","blocks","meta","cfg"].forEach(n=>db.collection(n).onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());S[n]=o;render()},e=>{err="שגיאת נתונים: "+(e.message||e.code);render()}));
+ render();
+}
+function render(){
+ if(!db)return;const a=document.activeElement,id=a&&a.id,ss=a&&a.selectionStart,m=me();
+ let h="";
+ if(!m&&!adm)h=join();else{h=sbar()+(m?head(m):'<div class="hd" style="background:#334"><b>מנהל</b></div>')+(err?`<div class="c no" style="color:#fff">${esc(err)}</div>`:"");
+  if(meta().msg)h+=`<div class="c"><b>📢 ${esc(meta().msg)}</b></div>`;
+  h+=({t:tasks,c:chat,k:block,l:board,a:admin}[tab]||tasks)();h+=nav()}
+ $("#app").innerHTML=h;
+ if(id){const e=document.getElementById(id);if(e){e.focus();try{e.setSelectionRange(ss,ss)}catch(_){}}}
+}
+function join(){return `<div class="c"><h2>🕎 משחק חנוכה באילת</h2><p>הכניסו שם ובחרו קבוצה:</p><input type="text" id="nm" placeholder="השם שלך" value="${esc(D.nm||"")}"><div class="row">${G.map((g,i)=>`<button data-a="join" data-v="${i}" style="background:${g.c}">${g.n}</button>`).join("")}</div><p><button class="s" data-a="adm">כניסת מנהל</button></p></div>`}
+function head(m){const g=G[m.g];return `<div class="hd" style="background:${g.c}"><div><h2>${g.n}</h2><small style="color:#fff">${esc(m.n)}</small></div><div style="text-align:left">⭐ ${score(m.g)}<br>🪙 ${coins(m.g)}</div></div>`}
+function sbar(){const r=G.map((x,i)=>({x,i,s:score(i)})).sort((a,b)=>b.s-a.s);return `<div style="position:sticky;top:0;z-index:6;display:flex;gap:4px;padding:6px;background:var(--bg);border-bottom:1px solid var(--bd)">${r.map(e=>`<div style="flex:1;text-align:center;border-radius:8px;padding:3px 0;font-size:12px;color:#fff;background:${e.x.c};${e.i===myg()?"outline:2px solid var(--tx)":""}"><div>${e.x.n}</div><b style="font-size:15px">${e.s}</b></div>`).join("")}</div>`}
+function nav(){const t=[["t","משימות"],["c","צ׳אט"],["k","מחסום"],["l","לוח"]];if(adm)t.push(["a","ניהול"]);return `<nav>${t.filter(x=>me()||x[0]==="l"||x[0]==="a").map(x=>`<button data-a="tab" data-v="${x[0]}" class="${tab===x[0]?"on":""}">${x[1]}</button>`).join("")}</nav>`}
+function badge(s){return s?`<span class="b ${s==="ok"?"ok":s==="no"?"no":"p"}">${s==="ok"?"אושר ✓":s==="no"?"נדחה":"ממתין"}</span>`:""}
+function media(x){return x.u?(x.v?`<video src="${esc(x.u)}" controls></video>`:`<img src="${esc(x.u)}" alt="">`):""}
+function form(id,k,locked,pfx){return locked?"":k==="t"?`<textarea id="tx${pfx}${id}" rows="2" placeholder="התשובה שלכם">${esc(D["tx"+pfx+id]||"")}</textarea><button data-a="${pfx?"bsend":"send"}" data-v="${id}">שליחה</button>`:assets?`<label class="bt">📷 צילום / העלאה<input type="file" accept="image/*" hidden data-f="${pfx}" data-v="${id}"></label>`:'<small>אין הרשאת העלאה – בקשו מהמנהל</small>'}
+function tasks(){const g=myg(),open=meta().open!==false,ab=active(g);let h="";
+ if(!open)h+='<div class="c">המשחק עדיין לא התחיל / הסתיים.</div>';
+ if(ab){const [k,b]=ab,bl=C().b[b.i]||{t:"?",k:"t"};h+=`<div class="c" style="border-color:#dc2626"><h3>⛔ חסמו אתכם! (${G[b.f].n})</h3><p>${esc(bl.t)}</p>${b.r&&b.s==="a"?`<div class="m">❌ נדחה: ${esc(b.r)}</div>`:""}${b.s==="q"?badge("p")+media(b):form(k,bl.k,!open,"B")}</div>`}
+ const L=gtasks(g),cur=L.findIndex(t=>{const x=sub(g,t.id);return !x||x.s!=="ok"});
+ h+=`<div class="c"><b>${cur<0?"סיימתם את כל המשימות 🎉":"משימה "+(cur+1)+" מתוך "+L.length}</b></div>`;
+ L.forEach((t,i)=>{const x=sub(g,t.id),ms=[3,7,11].includes(i)?'<span class="b" style="background:#b8860b">🪙 מטבע מחסום</span>':"";
+  if(cur>=0&&i>cur&&!x)return;
+  if(i!==cur){h+=`<div class="c"><b>${i+1}. ${esc(t.t)}</b>${ms}${x?badge(x.s):""}</div>`;return}
+  const lock=!!ab||!open;
+  h+=`<div class="c ${ab?"lk":""}"><h3>${i+1}. ${esc(t.t)} ${ms}<span class="mu"> ${t.pts} נק׳</span>${x?badge(x.s):""}</h3><div>${esc(t.d)}</div>${x?`<div class="m">${esc(x.x)}</div>${media(x)}`:""}${x&&x.s==="no"?`<div class="m" style="border:1px solid #dc2626">❌ נדחה${x.r?": "+esc(x.r):""}</div>`:""}${busy===t.id?"<p>מעלה…</p>":(x&&x.s==="p"&&!t.a?"<p class=\"mu\">⏳ ממתין לאישור המנהל. המשימה הבאה תיפתח אחרי האישור</p>":form(t.id,t.k,lock,""))}</div>`});
+ return h}
+function chat(){const g=myg(),ms=Object.values(S.chat).filter(m=>m.g===g||m.g===-1).sort((a,b)=>a.t-b.t).slice(-60);
+ return `<div class="c">${ms.map(m=>`<div class="m"><b>${esc(m.n)}</b> ${esc(m.x)}</div>`).join("")||"<small>אין הודעות עדיין</small>"}<input type="text" id="ci" placeholder="הודעה לקבוצה…" value="${esc(D.ci||"")}"><button data-a="chat">שליחה</button></div>`}
+function block(){const g=myg(),c=coins(g),B=C().b;let h=`<div class="c"><h3>🪙 מטבעות: ${c}</h3><small>מקבלים מטבע אחרי אישור משימות 4, 8 ו-12. מטבע אחד = מחסום אחד לקבוצה אחרת.</small></div>`;
+ h+=`<div class="c"><b>1. בחרו קבוצה לחסום</b><div class="row">${G.map((x,i)=>i===g?"":`<button class="ch ${bt===i?"on":""}" data-a="pt" data-v="${i}" ${active(i)?"disabled":""}>${x.n}</button>`).join("")}</div><b>2. בחרו משימה</b>${B.map((x,i)=>`<button class="ch ${bi===i?"on":""}" style="display:block;width:100%;text-align:right;margin:4px 0" data-a="pb" data-v="${i}">${esc(x.t)}</button>`).join("")}<button class="r" data-a="blk" ${c<1||bt<0||bi<0?"disabled":""}>🚧 שלחו מחסום</button></div>`;
+ Object.entries(S.blocks).filter(([k,b])=>b.f===g||b.to===g).forEach(([k,b])=>h+=`<div class="c">${G[b.f].n} ← ${G[b.to].n}: ${esc((B[b.i]||{}).t)} ${badge(b.s==="c"?"ok":b.s==="q"?"p":"")}${b.s==="a"?'<span class="b no">פעיל</span>':""}</div>`);
+ return h}
+function board(){const r=G.map((x,i)=>({x,i,s:score(i)})).sort((a,b)=>b.s-a.s),mx=Math.max(1,r[0].s);return `<div class="c"><h2>🏆 לוח תוצאות</h2>${r.map(e=>`<div style="margin:10px 0"><b>${e.x.n}</b> – ${e.s}<div class="bar" style="width:${Math.max(4,e.s/mx*100)}%;background:${e.x.c}"></div></div>`).join("")}</div>`}
+function admin(){let h=`<details class="c" id="d1"${op("d1")}><summary><b>הגדרות משחק</b></summary><button class="${meta().open===false?"g":"r"}" data-a="tog">${meta().open===false?"▶ התחל משחק":"⏸ עצור משחק"}</button><input type="text" id="bm" placeholder="הודעה לכולם" value="${esc(D.bm||"")}"><button data-a="bc">שלח הודעה</button> <button class="s" data-a="bx">נקה</button></details>`;
+ const T=C().t,pend=Object.entries(S.subs).filter(([k,x])=>x.s==="p");
+ h+=`<details class="c" id="d2"${op("d2")}><summary><b>ממתינים לאישור (${pend.length})</b></summary>${pend.map(([k,x])=>{const t=T.find(t=>t.id===x.i)||{t:"?"};return `<div class="m"><b>${G[x.g].n}</b> · ${esc(x.n)} · ${esc(t.t)}<div class="mu">❓ ${esc(t.d||"")}</div>${t.a?`<div>✅ תשובה נכונה: <b>${esc(t.a.join(" / "))}</b></div>`:""}<div>📝 תשובתם: ${esc(x.x)}</div>${media(x)}<input type="text" id="rs_${k}" placeholder="סיבת דחייה (אופציונלי)" value="${esc(D["rs_"+k]||"")}"><div class="row"><button class="g" data-a="ap" data-v="${k}" data-s="ok">✔</button><button class="r" data-a="ap" data-v="${k}" data-s="no">✘</button></div></div>`}).join("")||"<small>אין</small>"}</details>`;
+ const pb=Object.entries(S.blocks).filter(([k,b])=>b.s==="q");
+ h+=`<details class="c" id="d3"${op("d3")}><summary><b>הוכחות למחסומים (${pb.length})</b></summary>${pb.map(([k,b])=>`<div class="m"><b>${G[b.to].n}</b> (נחסמו ע״י ${G[b.f].n}): ${esc((C().b[b.i]||{}).t)}<div>${esc(b.x)}</div>${media(b)}<input type="text" id="rb_${k}" placeholder="סיבת דחייה (אופציונלי)" value="${esc(D["rb_"+k]||"")}"><div class="row"><button class="g" data-a="bp" data-v="${k}" data-s="c">✔ שחרור</button><button class="r" data-a="bp" data-v="${k}" data-s="a">✘ חזרה</button></div></div>`).join("")||"<small>אין</small>"}</details>`;
+ h+=`<details class="c" id="d4"${op("d4")}><summary><b>ניקוד ידני</b></summary>${G.map((g,i)=>`<div class="row" style="align-items:center;margin:4px 0"><b style="width:90px">${g.n} (${score(i)})</b><button class="s" data-a="adj" data-v="${i}" data-s="-5">−5</button><button class="s" data-a="adj" data-v="${i}" data-s="5">+5</button><button class="s" data-a="adj" data-v="${i}" data-s="10">+10</button></div>`).join("")}</details>`;
+ h+=`<details class="c" id="d5"${op("d5")}><summary><b>משתתפים (${Object.keys(S.players).length})</b></summary>${Object.entries(S.players).map(([k,p])=>`<div class="row" style="align-items:center"><span style="flex:1">${esc(p.n)}</span><select data-pl="${esc(k)}" style="width:auto">${G.map((g,i)=>`<option value="${i}" ${p.g===i?"selected":""}>${g.n}</option>`).join("")}</select></div>`).join("")||"<small>אין עדיין</small>"}</details>`;
+ h+=`<details class="c" id="d6"${op("d6")}><summary><b>עריכת משימות (JSON)</b></summary><textarea id="js" rows="8" style="font:12px monospace;direction:ltr">${esc(D.js!=null?D.js:JSON.stringify(C()))}</textarea><button data-a="js">שמירה</button> <button class="s" data-a="jr">איפוס לברירת מחדל</button></details>`;
+ h+=`<details class="c" id="d7"${op("d7")}><summary><b>⚠️ אזור מסוכן</b></summary>${D.wp?`<p>בטוח? כל המשתתפים, הקבוצות, הצ׳אט, ההוכחות, המחסומים והניקוד יימחקו.</p><button class="r" data-a="wipe">כן, מחק הכל</button> <button class="s" data-a="wno">ביטול</button>`:`<button class="r" data-a="wq">🗑 נקה הכל</button>`}</details>`;
+ return h}
+async function wipe(){for(const c of ["players","subs","chat","blocks","meta"]){const q=await db.collection(c).get();let b=db.batch(),k=0;for(const d of q.docs){b.delete(d.ref);if(++k===400){await b.commit();b=db.batch();k=0}}if(k)await b.commit()}}
+async function shrink(f){const b=await createImageBitmap(f),s=Math.min(1,700/Math.max(b.width,b.height)),c=document.createElement("canvas");c.width=b.width*s;c.height=b.height*s;c.getContext("2d").drawImage(b,0,0,c.width,c.height);return c.toDataURL("image/jpeg",.6)}
+async function up(f){return{u:f?await shrink(f):"",v:0}}
+async function go(fn){try{err="";await fn()}catch(e){err="שגיאה: "+(e.message||e.code||e)}busy="";render()}
+function send(id,file,pfx){const g=myg();busy=id;render();go(async()=>{const{u,v}=await up(file);if(pfx){const ab=active(g);await db.doc("blocks/"+id).update({s:"q",x:D["txB"+id]||"",u,v});return}
+ const t=C().t.find(t=>t.id===id),x=D["tx"+id]||"",ok=t.a&&t.a.some(a=>x.indexOf(a)>=0);
+ await db.doc("subs/"+g+"_"+id).set({g,i:id,x,u,v,s:ok?"ok":"p",n:me().n,t:Date.now()});D["tx"+id]=""})}
+document.addEventListener("toggle",e=>{if(e.target.id)OPEN[e.target.id]=e.target.open},true);
+document.addEventListener("input",e=>{if(e.target.id)D[e.target.id]=e.target.value});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="ci"){e.preventDefault();doChat()}});
+function doChat(){const x=(D.ci||"").trim();if(!x)return;D.ci="";go(()=>db.collection("chat").add({g:myg(),n:me().n,x,t:Date.now()}))}
+document.addEventListener("change",e=>{const t=e.target;if(t.dataset.f!==undefined&&t.files[0])send(t.dataset.v,t.files[0],t.dataset.f);if(t.dataset.pl)go(()=>db.doc("players/"+t.dataset.pl).update({g:+t.value}))});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a,v=b.dataset.v,s=b.dataset.s;
+ if(a==="tab"){tab=v;render()}
+ else if(a==="join"){const n=(D.nm||"").trim();if(!n){err="הכניסו שם";render();return}go(()=>db.doc("players/"+uid).set({n,g:+v}))}
+ else if(a==="adm"){const p=prompt("קוד מנהל");if(p===PIN){localStorage.adm=PIN;adm=true;tab="a";err=""}else err="קוד שגוי";render()}
+ else if(a==="wq"){D.wp=1;render()}else if(a==="wno"){D.wp=0;render()}
+ else if(a==="wipe")go(async()=>{await wipe();D.wp=0;err="המשחק אופס ✓"});
+ else if(a==="send")send(v,null,"");
+ else if(a==="bsend")send(v,null,"B");
+ else if(a==="chat")doChat();
+ else if(a==="pt"){bt=+v;render()}else if(a==="pb"){bi=+v;render()}
+ else if(a==="blk"){const f=myg();go(async()=>{await db.collection("blocks").add({f,to:bt,i:bi,s:"a",t:Date.now()});bt=-1;bi=-1})}
+ else if(a==="tog")go(()=>db.doc("meta/game").set(Object.assign({},meta(),{open:meta().open===false})));
+ else if(a==="bc")go(()=>db.doc("meta/game").set(Object.assign({},meta(),{msg:D.bm||""})));
+ else if(a==="bx")go(async()=>{D.bm="";await db.doc("meta/game").set(Object.assign({},meta(),{msg:""}))});
+ else if(a==="ap")go(()=>db.doc("subs/"+v).update({s,r:s==="no"?(D["rs_"+v]||""):""}));
+ else if(a==="bp")go(()=>db.doc("blocks/"+v).update({s,r:s==="a"?(D["rb_"+v]||""):""}));
+ else if(a==="adj")go(()=>{const o=Object.assign({},adj());o[v]=(+o[v]||0)+ +s;return db.doc("meta/adj").set(o)});
+ else if(a==="js")go(async()=>{const v=document.getElementById("js").value,o=JSON.parse(v);if(!o||!Array.isArray(o.t))throw new Error("JSON לא תקין");await db.doc("cfg/main2").set({j:v});D.js=null;err="נשמר ✓ ("+o.t.length+" משימות)"});
+ else if(a==="jr")go(async()=>{D.js=null;await db.doc("cfg/main2").set({j:""})});
+});
+init();
+</script>
+</body>
+</html>
