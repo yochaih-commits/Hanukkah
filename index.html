@@ -89,6 +89,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 const FIREBASE_CONFIG = {apiKey:"AIzaSyBW-F8Eqi5-tSQ3KdFoTpJAw3qg9GmLZY0",authDomain:"hannuka-ea846.firebaseapp.com",projectId:"hannuka-ea846",appId:"1:1030266770619:web:f6543d6c3338bc8c1b459e"};
 /* ================================ */
 
+const ADMIN = 'מנהל';
 const DAYS = ['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
 const PARTS = ['בוקר','צהריים','אחה״צ','ערב'];
 const MEALS = ['בוקר','צהריים','ערב'];
@@ -122,7 +123,8 @@ const store = (() => {
 /* ---------- שם המשתמש ---------- */
 let me = '';
 try { me = localStorage.getItem('savta_me') || ''; } catch(e){}
-function setMe(n){ me = n.trim(); try { localStorage.setItem('savta_me', me); } catch(e){} renderWho(); }
+function setMe(n){ me = n.trim(); try { localStorage.setItem('savta_me', me); } catch(e){} renderWho(); render(); }
+const canDel = r => !!me && (me === ADMIN || r.owner === me);
 function renderWho(){
   document.getElementById('who').innerHTML = me ? 'שלום '+esc(me)+' · <button id="chg">החלפת שם</button>' : '';
   const b = document.getElementById('chg'); if (b) b.onclick = askName;
@@ -132,8 +134,8 @@ function renderWho(){
 let offset = 0;
 function weekStart(){
   const t = new Date(); t.setHours(0,0,0,0);
-  const dow = t.getDay(); // 2 = שלישי
-  const s = dow === 1 ? addDays(t,1) : addDays(t, -((dow-2+7)%7));
+  const dow = t.getDay(); // 0 = ראשון
+  const s = dow >= 5 ? addDays(t, 7-dow) : addDays(t, -dow); // בשישי-שבת מוצג השבוע הבא
   return addDays(s, offset*7);
 }
 function weekDates(){ const s = weekStart(); return [0,1,2,3,4].map(i => addDays(s,i)); }
@@ -157,7 +159,7 @@ function render(){
     const visits = vs.length ? vs.map(v => `
       <div class="item"><div class="t"><b>${esc(v.name)}</b> – ${esc(v.part)}
         ${v.with||v.notes ? `<div class="sub">${v.with?'עם '+esc(v.with):''}${v.with&&v.notes?' · ':''}${esc(v.notes)}</div>`:''}</div>
-        <button class="x" data-del="visits" data-id="${v.id}" aria-label="מחיקת ביקור">✕</button></div>`).join('')
+        ${canDel(v)?`<button class="x" data-del="visits" data-id="${v.id}" aria-label="מחיקת ביקור">✕</button>`:''}</div>`).join('')
       : '<div class="empty">עוד אין ביקורים ביום הזה</div>';
     const meals = MEALS.map(mt => {
       const as = M.filter(m => m.mealDay===k && m.mealType===mt);
@@ -165,7 +167,7 @@ function render(){
         const dd = m.deliverDay && m.deliverDay!==k ? dayLabel(m.deliverDay) : 'באותו יום';
         return `<div class="item"><div class="t"><b>${esc(m.who)}</b>${m.what?' – '+esc(m.what):''}
           <div class="sub">מגיע: ${esc(dd)}${m.deliverTime?', '+esc(m.deliverTime):''}${m.notes?' · '+esc(m.notes):''}</div></div>
-          <button class="x" data-del="meals" data-id="${m.id}" aria-label="מחיקת שיבוץ">✕</button></div>`;
+          ${canDel(m)?`<button class="x" data-del="meals" data-id="${m.id}" aria-label="מחיקת שיבוץ">✕</button>`:''}</div>`;
       }).join('') : '<div class="free">עדיין פנוי</div>';
       return `<div class="meal"><div class="mn">${mt}</div><div>${body}
         <button class="add" data-meal="${k}|${mt}">${as.length?'+ מצטרף/ת לארוחה':'אני לוקח/ת'}</button></div></div>`;
@@ -197,7 +199,7 @@ function visitForm(k){
     <label>מתי בערך?</label><select name="part">${opts(PARTS,'אחה״צ')}</select>
     <label>מגיע/ה עם (לא חובה)</label><input name="with" placeholder="למשל: הילדים">
     <label>הערות (לא חובה)</label><input name="notes">`,
-    fd => store.add('visits', {day:k, name:fd.get('name').trim(), part:fd.get('part'), with:fd.get('with').trim(), notes:fd.get('notes').trim()}));
+    fd => store.add('visits', {owner:me, day:k, name:fd.get('name').trim(), part:fd.get('part'), with:fd.get('with').trim(), notes:fd.get('notes').trim()}));
 }
 function mealForm(k, mt){
   const dates = weekDates();
@@ -208,7 +210,7 @@ function mealForm(k, mt){
     <label>באיזה יום האוכל מגיע לסבתא?</label><select name="dd">${opts(dopts,k)}</select>
     <label>באיזו שעה ביום?</label><select name="dt">${opts(PARTS, mt==='בוקר'?'בוקר':mt==='צהריים'?'צהריים':'ערב')}</select>
     <label>הערות (לא חובה)</label><input name="notes">`,
-    fd => store.add('meals', {mealDay:k, mealType:mt, who:fd.get('who').trim(), what:fd.get('what').trim(),
+    fd => store.add('meals', {owner:me, mealDay:k, mealType:mt, who:fd.get('who').trim(), what:fd.get('what').trim(),
       deliverDay:fd.get('dd'), deliverTime:fd.get('dt'), notes:fd.get('notes').trim()}));
 }
 
@@ -218,7 +220,10 @@ document.getElementById('days').addEventListener('click', e => {
   if (!me && (t.dataset.visit || t.dataset.meal)) { askName(); return; }
   if (t.dataset.visit) visitForm(t.dataset.visit);
   else if (t.dataset.meal) { const [k,mt] = t.dataset.meal.split('|'); mealForm(k,mt); }
-  else if (t.dataset.del && confirm('למחוק?')) store.del(t.dataset.del, t.dataset.id);
+  else if (t.dataset.del) {
+    const rec = store.cache[t.dataset.del].find(r => r.id === t.dataset.id);
+    if (rec && canDel(rec) && confirm('למחוק?')) store.del(t.dataset.del, t.dataset.id);
+  }
 });
 document.getElementById('next').onclick = () => { offset++; render(); };
 document.getElementById('prev').onclick = () => { offset--; render(); };
