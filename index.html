@@ -59,6 +59,13 @@ input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);borde
 .row{display:flex;gap:8px;margin-top:16px}
 .row button{flex:1;padding:11px;border-radius:10px;border:0;font:inherit;font-weight:600;cursor:pointer}
 .row .go{background:var(--ink);color:#fff} .row .no{background:#E5ECEA}
+.rev{margin-top:10px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.rev .top{display:flex;gap:10px;align-items:center}
+.rev .av{width:34px;height:34px;border-radius:50%;background:#7B5EA7;color:#fff;display:grid;place-items:center;font-weight:800;flex:none}
+.rev .nm{font-weight:800;font-size:15px;line-height:1.2}
+.rev .meta{font-size:12px;color:var(--muted)}
+.rev .st{color:#F5A623;letter-spacing:2px;font-size:16px;margin:6px 0 2px}
+.rev p{margin:0;font-size:15px}
 .note{background:#FFF8E1;border-radius:10px;padding:10px 12px;font-size:14px;margin:8px 0}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #7FB0D8;outline-offset:2px}
 </style>
@@ -140,6 +147,41 @@ function weekStart(){
 }
 function weekDates(){ const s = weekStart(); return [0,1,2,3,4].map(i => addDays(s,i)); }
 
+/* ---------- ביקורות של סבתא ---------- */
+const PUBLISH_HOUR = {'בוקר':9, 'צהריים':14, 'ערב':20};
+const REVIEWS = [
+  'מושלם! {what} של {who} היה בדיוק כמו פעם. מגיע יותר מחמישה כוכבים.',
+  'לא מפסיקה לדבר על זה. {what} מ{who} – טעים, חם ומוכן באהבה. ממליצה בחום!',
+  'שירות מעולה ואוכל מדהים. הגיע בזמן ושימח את הלב. תודה {who} על {what}!',
+  'ביס אחד ונזכרתי למה אני כל כך אוהבת את המשפחה הזאת. {what} – עשר מתוך עשר.',
+  'אחרי ארוחה כזאת אפשר ללכת לישון בשקט. {who}, ידיים של זהב!',
+  'הטעם, הריח, הכמות – הכול במקום. {what} של {who} עולה על כל מסעדה בעיר.',
+  'הגיע {what} ושאלתי את עצמי איפה למדתם לבשל ככה, {who}. פשוט וואו.',
+  'חוויה קולינרית שלא שוכחים. הייתי מזמינה שוב כבר מחר. תודה {who} על {what}!',
+  'טעים בטירוף! {what} נעלם מהצלחת תוך דקות. תמשיכו ככה, {who}!',
+  'חמישה כוכבים בלי לחשוב פעמיים. {what} חם, טרי ומלא אהבה. מומלץ לכל המשפחה.',
+  'הנכדים מתים על זה וגם אני. {what} של {who} נכנס לרשימת האהובים שלי.',
+  'בדיוק מה שהרופא (והלב) הזמינו. תודה {who} על {what}!',
+  'אוכל ביתי כמו שצריך, בלי פשרות. {who} – תודה שחשבתם עליי.',
+  'טעם של בית. {what} הצליח כל כך שביקשתי מתכון.'
+];
+function hash(str){ let h = 0; for (const c of str) h = (h*31 + c.charCodeAt(0)) | 0; return Math.abs(h); }
+function joinHe(a){ return a.length < 2 ? (a[0]||'') : a.slice(0,-1).join(', ')+' ו'+a[a.length-1]; }
+function reviewFor(k, mt, as){
+  const [y,m,d] = k.split('-').map(Number);
+  const when = new Date(y, m-1, d, PUBLISH_HOUR[mt]);
+  if (!as.length || new Date() < when) return '';
+  const first = [...as].sort((a,b)=>(a.created||0)-(b.created||0))[0];
+  const tpl = REVIEWS[hash(k+mt+first.id) % REVIEWS.length];
+  const uniq = arr => [...new Set(arr.filter(Boolean))];
+  const who = joinHe(uniq(as.map(a=>a.who))), what = joinHe(uniq(as.map(a=>a.what))) || 'האוכל';
+  const hh = String(PUBLISH_HOUR[mt]).padStart(2,'0')+':00';
+  return `<div class="rev"><div class="top"><div class="av">ס</div>
+    <div><div class="nm">סבתא ❤️</div><div class="meta">ביקורת מאומתת · ארוחת ${mt} · ${dayLabel(k)}, ${hh}</div></div></div>
+    <div class="st" aria-label="חמישה כוכבים מתוך חמישה">★★★★★</div>
+    <p>${esc(tpl.replace('{who}', who).replace('{what}', what))}</p></div>`;
+}
+
 /* ---------- תצוגה ---------- */
 function render(){
   const dates = weekDates(), keys = dates.map(key), todayK = key(new Date());
@@ -170,7 +212,7 @@ function render(){
           ${canDel(m)?`<button class="x" data-del="meals" data-id="${m.id}" aria-label="מחיקת שיבוץ">✕</button>`:''}</div>`;
       }).join('') : '<div class="free">עדיין פנוי</div>';
       return `<div class="meal"><div class="mn">${mt}</div><div>${body}
-        <button class="add" data-meal="${k}|${mt}">${as.length?'+ מצטרף/ת לארוחה':'אני לוקח/ת'}</button></div></div>`;
+        <button class="add" data-meal="${k}|${mt}">${as.length?'+ מצטרף/ת לארוחה':'אני לוקח/ת'}</button>${reviewFor(k,mt,as)}</div></div>`;
     }).join('');
     return `<section class="day ${k===todayK?'today':''}">
       <h2>יום ${DAYS[d.getDay()]}<small>${f(d)}</small></h2>
@@ -228,6 +270,7 @@ document.getElementById('days').addEventListener('click', e => {
 document.getElementById('next').onclick = () => { offset++; render(); };
 document.getElementById('prev').onclick = () => { offset--; render(); };
 store.subscribe(render);
+setInterval(render, 60000); // ביקורות מתפרסמות לפי השעון של המכשיר
 renderWho(); render();
 if (!me) askName();
 </script>
